@@ -52,39 +52,44 @@ static void drawBox(float x, float y, float z,
                     float sx, float sy, float sz, unsigned int color) {
     ScePspFVector3 pos = {x, y, z};
     ScePspFVector3 scale = {sx, sy, sz};
-    (void)color; /* Face colors are stored in the cube vertices. */
+    Vertex tinted[sizeof(cube) / sizeof(cube[0])];
+    unsigned int i;
+    for (i = 0; i < sizeof(cube) / sizeof(cube[0]); ++i) {
+        tinted[i] = cube[i];
+        tinted[i].color = color;
+    }
     sceGumPushMatrix();
     sceGumTranslate(&pos);
     sceGumScale(&scale);
     sceGumDrawArray(GU_TRIANGLES, VERTEX_FLAGS,
-                    sizeof(cube) / sizeof(cube[0]), 0, cube);
+                    sizeof(tinted) / sizeof(tinted[0]), 0, tinted);
     sceGumPopMatrix();
 }
 
 static void drawTaxi(void) {
     /* Yellow taxi body and roof, with dark blocky wheels. */
-    drawBox(0.0f, 0.25f, 0.0f, 1.05f, 0.42f, 2.0f, 0);
-    drawBox(0.0f, 0.78f, -0.25f, 0.78f, 0.38f, 0.95f, 0);
-    drawBox(0.0f, 1.18f, -0.25f, 0.28f, 0.08f, 0.30f, 0);
-    drawBox(-1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0);
-    drawBox( 1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0);
-    drawBox(-1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0);
-    drawBox( 1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0);
+    drawBox(0.0f, 0.25f, 0.0f, 1.05f, 0.42f, 2.0f, 0xff20b8e8);
+    drawBox(0.0f, 0.78f, -0.25f, 0.78f, 0.38f, 0.95f, 0xff20b8e8);
+    drawBox(0.0f, 1.18f, -0.25f, 0.28f, 0.08f, 0.30f, 0xff202020);
+    drawBox(-1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0xff151515);
+    drawBox( 1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0xff151515);
+    drawBox(-1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0xff151515);
+    drawBox( 1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0xff151515);
 }
 
 static void drawCity(void) {
     int i;
     /* Sidewalks and broad ground plane. */
-    drawBox(-27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0);
-    drawBox( 27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0);
-    drawBox(0.0f, -0.62f, -45.0f, 80.0f, 0.12f, 75.0f, 0);
+    drawBox(-27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0xff777777);
+    drawBox( 27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0xff777777);
+    drawBox(0.0f, -0.62f, -45.0f, 80.0f, 0.12f, 75.0f, 0xff397b38);
 
     /* Asphalt road, lane separators and curb strips. */
-    drawBox(0.0f, -0.18f, -45.0f, 18.0f, 0.10f, 65.0f, 0);
-    drawBox(-18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0);
-    drawBox( 18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0);
+    drawBox(0.0f, -0.18f, -45.0f, 18.0f, 0.10f, 65.0f, 0xff303030);
+    drawBox(-18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0xffaaaaaa);
+    drawBox( 18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0xffaaaaaa);
     for (i = -9; i >= -89; i -= 9) {
-        drawBox(0.0f, -0.055f, (float)i, 0.16f, 0.025f, 2.2f, 0);
+        drawBox(0.0f, -0.055f, (float)i, 0.16f, 0.025f, 2.2f, 0xffeeeecc);
     }
 
     /* Repeating low-poly buildings make a first city block. */
@@ -92,12 +97,12 @@ static void drawCity(void) {
         float z = -8.0f - (float)i * 12.0f;
         float h1 = 4.5f + (float)(i % 3) * 2.0f;
         float h2 = 5.0f + (float)((i + 1) % 3) * 2.2f;
-        drawBox(-25.0f, h1, z, 5.0f, h1, 4.5f, 0);
-        drawBox( 25.0f, h2, z - 4.0f, 5.0f, h2, 4.5f, 0);
+        drawBox(-25.0f, h1, z, 5.0f, h1, 4.5f, 0xff8a7770);
+        drawBox( 25.0f, h2, z - 4.0f, 5.0f, h2, 4.5f, 0xff777f99);
 
         /* Simple bright window bands on the street-facing sides. */
-        drawBox(-19.85f, h1 + 0.4f, z, 0.08f, 0.35f, 3.2f, 0);
-        drawBox( 19.85f, h2 + 0.4f, z - 4.0f, 0.08f, 0.35f, 3.2f, 0);
+        drawBox(-19.85f, h1 + 0.4f, z, 0.08f, 0.35f, 3.2f, 0xff55b9d8);
+        drawBox( 19.85f, h2 + 0.4f, z - 4.0f, 0.08f, 0.35f, 3.2f, 0xff55b9d8);
     }
 }
 
