@@ -1,16 +1,17 @@
 # Crazy Taxi PSP
 
-An original, homebrew 3D driving prototype for the PlayStation Portable.
+An original, homebrew 3D driving prototype for PlayStation Portable.
 
-This repository is a clean-room prototype inspired by arcade-style taxi driving. It does not include Sega/Crazy Taxi game code, assets, music, or trademarks beyond the project name used to identify the fan project.
+This is a clean-room arcade taxi-driving project. It does not contain Sega's game code, original proprietary assets, or music.
 
-## Current milestone
+## Current prototype
 
-- PSP homebrew application entry point
-- 480x272 display setup using PSP GU/GUM
-- Basic 3D road and placeholder taxi geometry
-- Analog-stick / D-pad driving prototype
-- Makefile for PSPDEV SDK
+- PSP GU/GUM 3D rendering setup
+- Low-poly taxi body and roof
+- Chase camera
+- Accelerate, brake, and steering controls
+- Procedurally drawn road, lane markings, sidewalks, and a repeating low-poly building block
+- GitHub Actions workflow for PSPDEV builds
 
 ## Build
 
@@ -20,32 +21,34 @@ Install the PSPDEV toolchain and set `PSPSDK`, then run:
 make
 ```
 
-The build should produce `EBOOT.PBP`. Copy the resulting build folder to:
+The build produces `EBOOT.PBP`. Copy the project folder containing it to:
 
 ```
 /PSP/GAME/CRAZYTX/
 ```
 
-Then launch **Crazy Taxi PSP** from Game > Memory Stick.
+Launch **Crazy Taxi PSP Prototype** from Game > Memory Stick.
 
-## Controls (prototype)
+A GitHub Actions build is also configured. Its EBOOT artifact will be available after a successful workflow run.
+
+## Controls
 
 - D-pad left/right: steer
-- D-pad up/down: accelerate / brake
-- Analog stick: steer and throttle (where supported)
+- D-pad up: accelerate
+- D-pad down: brake/reverse
 - START: exit
 
 ## Roadmap
 
-1. Stable 3D scene and vehicle controls
-2. Chase camera and vehicle handling
-3. Modular city blocks, roads, and buildings
-4. Passenger pickup/drop-off gameplay
-5. Traffic, timer, score, and menus
-6. Performance profiling on real PSP hardware
+1. Stabilize the render loop and validate on real PSP hardware
+2. Improve taxi model, wheels, and handling
+3. Expand the city into connected streets and intersections
+4. Add passenger pickup/drop-off gameplay
+5. Add traffic, timer, score, and menus
+6. Profile and optimize for PSP Street (E1008)
 
-Target hardware: PSP Street (E1008). Initial performance target: 30 FPS, subject to profiling.
+Target display: 480x272. Initial performance goal: 30 FPS, to be measured on hardware.
 
-## Notes
+## Status
 
-This is an early prototype, not a finished game. The first build is intended to validate the PSP graphics and input pipeline before adding a full city.
+Early prototype. The code has been committed, but it has not yet been compiled or tested on a physical PSP.
