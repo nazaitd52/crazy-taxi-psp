@@ -3,9 +3,7 @@
 #include <pspctrl.h>
 #include <pspgu.h>
 #include <pspgum.h>
-#include <pspdebug.h>
 #include <math.h>
-#include <string.h>
 
 PSP_MODULE_INFO("Crazy Taxi PSP", 0, 1, 0);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
@@ -14,6 +12,7 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define SCR_WIDTH 480
 #define SCR_HEIGHT 272
 #define LIST_SIZE (256 * 1024)
+#define VERTEX_FLAGS (GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D)
 
 static unsigned int __attribute__((aligned(16))) display_list[LIST_SIZE];
 
@@ -22,41 +21,85 @@ typedef struct {
     float x, y, z;
 } Vertex;
 
-static Vertex road[] = {
-    {0xff303030, -18.0f, -0.15f, -100.0f},
-    {0xff303030,  18.0f, -0.15f, -100.0f},
-    {0xff303030,  18.0f, -0.15f,   20.0f},
-    {0xff303030, -18.0f, -0.15f, -100.0f},
-    {0xff303030,  18.0f, -0.15f,   20.0f},
-    {0xff303030, -18.0f, -0.15f,   20.0f}
-};
-
-/* Placeholder taxi body: six faces, two triangles per face. */
-static Vertex taxi[] = {
-    /* top */
-    {0xff20b8e8,-1.0f,0.65f,-2.0f},{0xff20b8e8,1.0f,0.65f,-2.0f},{0xff20b8e8,1.0f,0.65f,2.0f},
-    {0xff20b8e8,-1.0f,0.65f,-2.0f},{0xff20b8e8,1.0f,0.65f,2.0f},{0xff20b8e8,-1.0f,0.65f,2.0f},
-    /* left */
-    {0xff0878b8,-1.0f,-0.2f,-2.0f},{0xff0878b8,-1.0f,0.65f,2.0f},{0xff0878b8,-1.0f,0.65f,-2.0f},
-    {0xff0878b8,-1.0f,-0.2f,-2.0f},{0xff0878b8,-1.0f,-0.2f,2.0f},{0xff0878b8,-1.0f,0.65f,2.0f},
-    /* right */
-    {0xff0878b8,1.0f,-0.2f,-2.0f},{0xff0878b8,1.0f,0.65f,-2.0f},{0xff0878b8,1.0f,0.65f,2.0f},
-    {0xff0878b8,1.0f,-0.2f,-2.0f},{0xff0878b8,1.0f,0.65f,2.0f},{0xff0878b8,1.0f,-0.2f,2.0f},
+/* Unit cube, centered at the origin. Each face has its own flat color. */
+static const Vertex cube[] = {
     /* front */
-    {0xff0878b8,-1.0f,-0.2f,2.0f},{0xff0878b8,1.0f,0.65f,2.0f},{0xff0878b8,-1.0f,0.65f,2.0f},
-    {0xff0878b8,-1.0f,-0.2f,2.0f},{0xff0878b8,1.0f,-0.2f,2.0f},{0xff0878b8,1.0f,0.65f,2.0f},
-    /* rear */
-    {0xff0878b8,-1.0f,-0.2f,-2.0f},{0xff0878b8,-1.0f,0.65f,-2.0f},{0xff0878b8,1.0f,0.65f,-2.0f},
-    {0xff0878b8,-1.0f,-0.2f,-2.0f},{0xff0878b8,1.0f,0.65f,-2.0f},{0xff0878b8,1.0f,-0.2f,-2.0f},
+    {0xffb0b0b0,-1,-1, 1},{0xffb0b0b0, 1,-1, 1},{0xffd0d0d0, 1, 1, 1},
+    {0xffb0b0b0,-1,-1, 1},{0xffd0d0d0, 1, 1, 1},{0xffd0d0d0,-1, 1, 1},
+    /* back */
+    {0xff777777, 1,-1,-1},{0xff777777,-1,-1,-1},{0xff999999,-1, 1,-1},
+    {0xff777777, 1,-1,-1},{0xff999999,-1, 1,-1},{0xff999999, 1, 1,-1},
+    /* left */
+    {0xff888888,-1,-1,-1},{0xff888888,-1,-1, 1},{0xffaaaaaa,-1, 1, 1},
+    {0xff888888,-1,-1,-1},{0xffaaaaaa,-1, 1, 1},{0xffaaaaaa,-1, 1,-1},
+    /* right */
+    {0xff666666, 1,-1, 1},{0xff666666, 1,-1,-1},{0xff888888, 1, 1,-1},
+    {0xff666666, 1,-1, 1},{0xff888888, 1, 1,-1},{0xff888888, 1, 1, 1},
+    /* top */
+    {0xffeeeeee,-1, 1, 1},{0xffeeeeee, 1, 1, 1},{0xffeeeeee, 1, 1,-1},
+    {0xffeeeeee,-1, 1, 1},{0xffeeeeee, 1, 1,-1},{0xffeeeeee,-1, 1,-1},
     /* bottom */
-    {0xff075080,-1.0f,-0.2f,-2.0f},{0xff075080,1.0f,-0.2f,2.0f},{0xff075080,1.0f,-0.2f,-2.0f},
-    {0xff075080,-1.0f,-0.2f,-2.0f},{0xff075080,-1.0f,-0.2f,2.0f},{0xff075080,1.0f,-0.2f,2.0f}
+    {0xff444444,-1,-1,-1},{0xff444444, 1,-1,-1},{0xff444444, 1,-1, 1},
+    {0xff444444,-1,-1,-1},{0xff444444, 1,-1, 1},{0xff444444,-1,-1, 1}
 };
 
 static float carX = 0.0f;
 static float carZ = 0.0f;
 static float heading = 0.0f;
 static float speed = 0.0f;
+
+static void drawBox(float x, float y, float z,
+                    float sx, float sy, float sz, unsigned int color) {
+    ScePspFVector3 pos = {x, y, z};
+    ScePspFVector3 scale = {sx, sy, sz};
+    (void)color; /* Face colors are stored in the cube vertices. */
+    sceGumPushMatrix();
+    sceGumTranslate(&pos);
+    sceGumScale(&scale);
+    sceGumDrawArray(GU_TRIANGLES, VERTEX_FLAGS,
+                    sizeof(cube) / sizeof(cube[0]), 0, cube);
+    sceGumPopMatrix();
+}
+
+static void drawTaxi(void) {
+    /* Yellow taxi body and roof, with dark blocky wheels. */
+    drawBox(0.0f, 0.25f, 0.0f, 1.05f, 0.42f, 2.0f, 0);
+    drawBox(0.0f, 0.78f, -0.25f, 0.78f, 0.38f, 0.95f, 0);
+    drawBox(0.0f, 1.18f, -0.25f, 0.28f, 0.08f, 0.30f, 0);
+    drawBox(-1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0);
+    drawBox( 1.02f, -0.05f,  1.15f, 0.18f, 0.34f, 0.42f, 0);
+    drawBox(-1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0);
+    drawBox( 1.02f, -0.05f, -1.15f, 0.18f, 0.34f, 0.42f, 0);
+}
+
+static void drawCity(void) {
+    int i;
+    /* Sidewalks and broad ground plane. */
+    drawBox(-27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0);
+    drawBox( 27.0f, -0.42f, -45.0f, 9.0f, 0.18f, 65.0f, 0);
+    drawBox(0.0f, -0.62f, -45.0f, 80.0f, 0.12f, 75.0f, 0);
+
+    /* Asphalt road, lane separators and curb strips. */
+    drawBox(0.0f, -0.18f, -45.0f, 18.0f, 0.10f, 65.0f, 0);
+    drawBox(-18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0);
+    drawBox( 18.5f, -0.10f, -45.0f, 0.45f, 0.16f, 65.0f, 0);
+    for (i = -9; i >= -89; i -= 9) {
+        drawBox(0.0f, -0.055f, (float)i, 0.16f, 0.025f, 2.2f, 0);
+    }
+
+    /* Repeating low-poly buildings make a first city block. */
+    for (i = 0; i < 7; ++i) {
+        float z = -8.0f - (float)i * 12.0f;
+        float h1 = 4.5f + (float)(i % 3) * 2.0f;
+        float h2 = 5.0f + (float)((i + 1) % 3) * 2.2f;
+        drawBox(-25.0f, h1, z, 5.0f, h1, 4.5f, 0);
+        drawBox( 25.0f, h2, z - 4.0f, 5.0f, h2, 4.5f, 0);
+
+        /* Simple bright window bands on the street-facing sides. */
+        drawBox(-19.85f, h1 + 0.4f, z, 0.08f, 0.35f, 3.2f, 0);
+        drawBox( 19.85f, h2 + 0.4f, z - 4.0f, 0.08f, 0.35f, 3.2f, 0);
+    }
+}
 
 static void setupGu(void) {
     sceGuInit();
@@ -71,38 +114,46 @@ static void setupGu(void) {
     sceGuEnable(GU_SCISSOR_TEST);
     sceGuEnable(GU_DEPTH_TEST);
     sceGuDepthFunc(GU_GEQUAL);
-    sceGuFrontFace(GU_CW);
     sceGuShadeModel(GU_SMOOTH);
-    sceGuEnable(GU_CULL_FACE);
+    /* Keep both sides visible while the prototype geometry is being tuned. */
+    sceGuDisable(GU_CULL_FACE);
     sceGuFinish();
     sceGuSync(0, 0);
     sceDisplayWaitVblankStart();
     sceGuDisplay(GU_TRUE);
 }
 
-static void drawScene(void) {
-    ScePspFVector3 eye = {0.0f, 5.5f, 11.0f};
-    ScePspFVector3 center = {0.0f, 0.0f, -3.0f};
-    ScePspFVector3 up = {0.0f, 1.0f, 0.0f};
+static void updateDriving(void) {
     ScePspCtrlData pad;
-
     sceCtrlPeekBufferPositive(&pad, 1);
+
     if (pad.Buttons & PSP_CTRL_LEFT) heading += 0.035f;
     if (pad.Buttons & PSP_CTRL_RIGHT) heading -= 0.035f;
     if (pad.Buttons & PSP_CTRL_UP) speed += 0.012f;
     if (pad.Buttons & PSP_CTRL_DOWN) speed -= 0.018f;
+
     if (speed > 0.45f) speed = 0.45f;
     if (speed < -0.20f) speed = -0.20f;
     speed *= 0.992f;
 
     carX += sinf(heading) * speed;
     carZ -= cosf(heading) * speed;
-    if (carX > 12.0f) carX = 12.0f;
-    if (carX < -12.0f) carX = -12.0f;
+
+    /* Keep the prototype car inside the test street. */
+    if (carX > 14.0f) carX = 14.0f;
+    if (carX < -14.0f) carX = -14.0f;
+}
+
+static void drawScene(void) {
+    ScePspFVector3 eye, center, up = {0.0f, 1.0f, 0.0f};
+    ScePspFVector3 carPos = {carX, 0.0f, carZ};
+    ScePspFVector3 carRot = {0.0f, heading, 0.0f};
 
     eye.x = carX - sinf(heading) * 9.0f;
+    eye.y = 5.5f;
     eye.z = carZ + cosf(heading) * 9.0f;
     center.x = carX;
+    center.y = 0.2f;
     center.z = carZ - 3.0f;
 
     sceGuStart(GU_DIRECT, display_list);
@@ -112,7 +163,7 @@ static void drawScene(void) {
 
     sceGumMatrixMode(GU_PROJECTION);
     sceGumLoadIdentity();
-    sceGumPerspective(55.0f, 16.0f / 9.0f, 0.5f, 250.0f);
+    sceGumPerspective(55.0f, 16.0f / 9.0f, 0.5f, 220.0f);
 
     sceGumMatrixMode(GU_VIEW);
     sceGumLoadIdentity();
@@ -120,19 +171,13 @@ static void drawScene(void) {
 
     sceGumMatrixMode(GU_MODEL);
     sceGumLoadIdentity();
-    sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
-                    6, 0, road);
+    drawCity();
 
-    {
-        ScePspFVector3 pos = {carX, 0.35f, carZ};
-        ScePspFVector3 rot = {0.0f, heading, 0.0f};
-        sceGumPushMatrix();
-        sceGumTranslate(&pos);
-        sceGumRotateXYZ(&rot);
-        sceGumDrawArray(GU_TRIANGLES, GU_COLOR_8888 | GU_VERTEX_32BITF | GU_TRANSFORM_3D,
-                        sizeof(taxi) / sizeof(taxi[0]), 0, taxi);
-        sceGumPopMatrix();
-    }
+    sceGumPushMatrix();
+    sceGumTranslate(&carPos);
+    sceGumRotateXYZ(&carRot);
+    drawTaxi();
+    sceGumPopMatrix();
 
     sceGuFinish();
     sceGuSync(0, 0);
@@ -149,6 +194,7 @@ int main(void) {
         ScePspCtrlData pad;
         sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
+        updateDriving();
         drawScene();
     }
 
