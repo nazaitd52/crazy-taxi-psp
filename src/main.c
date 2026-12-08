@@ -129,7 +129,7 @@ static void setupGu(void) {
 }
 
 static void updateDriving(void) {
-    ScePspCtrlData pad;
+    SceCtrlData pad;
     sceCtrlPeekBufferPositive(&pad, 1);
 
     if (pad.Buttons & PSP_CTRL_LEFT) heading += 0.035f;
@@ -196,7 +196,7 @@ int main(void) {
     setupGu();
 
     while (1) {
-        ScePspCtrlData pad;
+        SceCtrlData pad;
         sceCtrlPeekBufferPositive(&pad, 1);
         if (pad.Buttons & PSP_CTRL_START) break;
         updateDriving();
